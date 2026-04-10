@@ -1,7 +1,7 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { COLORS, SPACING, RADIUS, GAME_CONFIG, SKILL_REQUIRED_CONFIG } from '@/constants'
+import { View, Text, TouchableOpacity } from 'react-native'
+import { GAME_CONFIG, SKILL_REQUIRED_CONFIG } from '@/constants'
 import { AppIcon } from './AppIcon'
-import { GameBadge } from './GameBadge'
+import { Card } from '@/components/ui/card'
 import type { LobbyWithDetails } from '@/lib/database.types'
 
 interface Props {
@@ -11,14 +11,18 @@ interface Props {
 
 function PlayerDots({ total, filled, confirmed }: { total: number; filled: number; confirmed: number }) {
   return (
-    <View style={dots.row}>
+    <View className="flex-row items-center gap-1">
       {Array.from({ length: total }).map((_, i) => {
         const isConfirmed = i < confirmed
-        const isApp = i >= confirmed && i < filled
+        const isApplied = i >= confirmed && i < filled
         return (
           <View
             key={i}
-            style={[dots.dot, isConfirmed && dots.confirmed, isApp && dots.app]}
+            className="w-2.5 h-2.5 rounded-full border"
+            style={{
+              backgroundColor: isConfirmed ? '#C7C7CC' : isApplied ? '#FF3B30' : '#E5E5EA',
+              borderColor:     isConfirmed ? '#C7C7CC' : isApplied ? '#FF3B30' : '#C6C6C8',
+            }}
           />
         )
       })}
@@ -36,117 +40,72 @@ export function LobbyCard({ lobby, onPress }: Props) {
   const timeStr = scheduledDate.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.7} className="mx-4 my-1.5">
+      <Card className="p-4 gap-2 border-0" style={{ shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 10, elevation: 3 }}>
 
-      {/* 顶部：游戏标签 + 状态 */}
-      <View style={styles.topRow}>
-        <View style={[styles.gamePill, { backgroundColor: game.color + '15' }]}>
-          <Text style={styles.gameEmoji}>{game.emoji}</Text>
-          <Text style={[styles.gameLabel, { color: game.color }]}>{game.label}</Text>
+        {/* 顶部：游戏标签 + 状态 */}
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-1 px-2 py-1 rounded-full" style={{ backgroundColor: game.color + '20' }}>
+            <Text style={{ fontSize: 13 }}>{game.emoji}</Text>
+            <Text className="text-xs font-bold" style={{ color: game.color }}>{game.label}</Text>
+          </View>
+          <View className="flex-row items-center gap-2">
+            {lobby.skill_required !== 'any' && (
+              <Text className="text-xs text-muted-foreground font-medium">
+                {SKILL_REQUIRED_CONFIG[lobby.skill_required].label}
+              </Text>
+            )}
+            {isLocked ? (
+              <View className="flex-row items-center gap-1 bg-secondary px-1.5 py-0.5 rounded-full">
+                <AppIcon name="lock-closed" size={10} color="#8E8E93" />
+                <Text className="text-xs text-muted-foreground font-medium">锁局</Text>
+              </View>
+            ) : (
+              <View
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: isFull ? '#C7C7CC' : '#34C759' }}
+              />
+            )}
+          </View>
         </View>
-        <View style={styles.topRight}>
-          {lobby.skill_required !== 'any' && (
-            <Text style={styles.skillTag}>{SKILL_REQUIRED_CONFIG[lobby.skill_required].label}</Text>
-          )}
-          {isLocked ? (
-            <View style={styles.lockedPill}>
-              <AppIcon name="lock-closed" size={10} color={COLORS.labelTertiary} />
-              <Text style={styles.lockedLabel}>锁局</Text>
-            </View>
-          ) : (
-            <View style={[styles.statusDot, isFull ? styles.statusFull : styles.statusOpen]} />
-          )}
-        </View>
-      </View>
 
-      {/* 标题 */}
-      <Text style={styles.title} numberOfLines={1}>{lobby.title}</Text>
+        {/* 标题 */}
+        <Text className="text-base font-semibold text-foreground" numberOfLines={1}>{lobby.title}</Text>
 
-      {/* 元信息行 */}
-      <View style={styles.metaGrid}>
-        <View style={styles.metaItem}>
-          <AppIcon name="location-outline" size={13} color={COLORS.labelTertiary} />
-          <Text style={styles.metaText}>{lobby.district} · {lobby.city}</Text>
+        {/* 元信息行 */}
+        <View className="gap-1">
+          <View className="flex-row items-center gap-1">
+            <AppIcon name="location-outline" size={13} color="#8E8E93" />
+            <Text className="text-sm text-muted-foreground">{lobby.district} · {lobby.city}</Text>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <AppIcon name="time-outline" size={13} color="#8E8E93" />
+            <Text className="text-sm text-muted-foreground">{dateStr} {timeStr}</Text>
+          </View>
         </View>
-        <View style={styles.metaItem}>
-          <AppIcon name="time-outline" size={13} color={COLORS.labelTertiary} />
-          <Text style={styles.metaText}>{dateStr} {timeStr}</Text>
-        </View>
-      </View>
 
-      {/* 人数进度 */}
-      <View style={styles.progressRow}>
-        <View style={styles.progressLeft}>
-          <AppIcon name="people-outline" size={13} color={COLORS.labelTertiary} />
-          <PlayerDots
-            total={lobby.max_players}
-            filled={lobby.total_count}
-            confirmed={lobby.confirmed_count}
-          />
+        {/* 人数进度 */}
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-1.5">
+            <AppIcon name="people-outline" size={13} color="#8E8E93" />
+            <PlayerDots
+              total={lobby.max_players}
+              filled={lobby.total_count}
+              confirmed={lobby.confirmed_count}
+            />
+          </View>
+          <Text
+            className="text-sm font-semibold"
+            style={{ color: isFull ? '#8E8E93' : '#34C759' }}
+          >
+            {isFull ? '已满' : `还差 ${lobby.spots_left} 人`}
+          </Text>
         </View>
-        <Text style={[styles.spotsText, isFull && styles.spotsTextFull]}>
-          {isFull ? '已满' : `还差 ${lobby.spots_left} 人`}
-        </Text>
-      </View>
 
-      {lobby.notes ? (
-        <Text style={styles.notes} numberOfLines={1}>{lobby.notes}</Text>
-      ) : null}
+        {lobby.notes ? (
+          <Text className="text-sm text-muted-foreground italic" numberOfLines={1}>{lobby.notes}</Text>
+        ) : null}
+      </Card>
     </TouchableOpacity>
   )
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    marginHorizontal: SPACING.lg,
-    marginVertical: SPACING.sm,
-    gap: SPACING.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  gamePill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: SPACING.sm, paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  gameEmoji: { fontSize: 13 },
-  gameLabel: { fontSize: 12, fontWeight: '700' },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  skillTag: { fontSize: 12, color: COLORS.labelTertiary, fontWeight: '500' },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusOpen: { backgroundColor: COLORS.success },
-  statusFull: { backgroundColor: COLORS.labelQuaternary },
-  lockedPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 3,
-    backgroundColor: COLORS.surfaceRaised,
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: RADIUS.full,
-  },
-  lockedLabel: { fontSize: 11, color: COLORS.labelTertiary, fontWeight: '500' },
-  title: { fontSize: 16, fontWeight: '600', color: COLORS.label },
-  metaGrid: { gap: 4 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 13, color: COLORS.labelTertiary },
-  progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progressLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  spotsText: { fontSize: 13, fontWeight: '600', color: COLORS.success },
-  spotsTextFull: { color: COLORS.labelTertiary },
-  notes: { fontSize: 13, color: COLORS.labelTertiary, fontStyle: 'italic' },
-})
-
-const dots = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 4, alignItems: 'center' },
-  dot: {
-    width: 10, height: 10, borderRadius: 5,
-    backgroundColor: COLORS.separatorThin,
-    borderWidth: 1, borderColor: COLORS.separator,
-  },
-  confirmed: { backgroundColor: COLORS.labelQuaternary, borderColor: COLORS.labelQuaternary },
-  app: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-})

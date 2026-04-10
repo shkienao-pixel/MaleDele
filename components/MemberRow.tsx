@@ -1,5 +1,5 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { COLORS, SPACING, RADIUS, SKILL_CONFIG } from '@/constants'
+import { View, Text, TouchableOpacity } from 'react-native'
+import { SKILL_CONFIG } from '@/constants'
 import { Avatar } from './Avatar'
 import type { UserRow } from '@/lib/database.types'
 
@@ -16,48 +16,29 @@ export function MemberRow({ user, gameType, isHost, canKick, onKick }: Props) {
   const skillConfig = SKILL_CONFIG[skill]
 
   return (
-    <View style={styles.row}>
+    <View className="flex-row items-center gap-3 py-2">
       <Avatar user={user} size={40} />
-      <View style={styles.info}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name}>{user.display_name}</Text>
-          {isHost && <Text style={styles.hostTag}>发起人</Text>}
+      <View className="flex-1">
+        <View className="flex-row items-center gap-1">
+          <Text className="text-base font-semibold text-foreground">{user.display_name}</Text>
+          {isHost && (
+            <Text className="text-xs font-semibold rounded-md px-1.5 py-0.5" style={{ color: '#FF3B30', backgroundColor: '#FF3B3015' }}>
+              发起人
+            </Text>
+          )}
         </View>
-        <Text style={styles.sub}>{user.city} · {user.district}</Text>
+        <Text className="text-sm text-muted-foreground mt-0.5">{user.city} · {user.district}</Text>
       </View>
-      <View style={[styles.skillBadge, { backgroundColor: skillConfig.bg }]}>
-        <Text style={[styles.skillText, { color: skillConfig.color }]}>
+      <View className="rounded-lg px-2 py-1" style={{ backgroundColor: skillConfig.bg }}>
+        <Text className="text-xs font-semibold" style={{ color: skillConfig.color }}>
           {skillConfig.emoji} {skillConfig.label}
         </Text>
       </View>
       {canKick && (
-        <TouchableOpacity onPress={onKick} style={styles.kickBtn} hitSlop={8}>
-          <Text style={styles.kickText}>移除</Text>
+        <TouchableOpacity onPress={onKick} className="p-1" hitSlop={8}>
+          <Text className="text-sm font-medium" style={{ color: '#FF3B30' }}>移除</Text>
         </TouchableOpacity>
       )}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingVertical: SPACING.sm, gap: SPACING.md,
-  },
-  info: { flex: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
-  name: { fontSize: 15, fontWeight: '600', color: COLORS.label },
-  hostTag: {
-    fontSize: 11, fontWeight: '600', color: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: RADIUS.sm,
-  },
-  sub: { fontSize: 13, color: COLORS.labelTertiary, marginTop: 2 },
-  skillBadge: {
-    paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.sm,
-  },
-  skillText: { fontSize: 12, fontWeight: '600' },
-  kickBtn: { padding: SPACING.xs },
-  kickText: { fontSize: 13, color: COLORS.primary, fontWeight: '500' },
-})

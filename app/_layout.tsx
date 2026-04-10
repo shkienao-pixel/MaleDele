@@ -1,3 +1,4 @@
+import '../global.css'
 import { useEffect } from 'react'
 import { Platform, LogBox } from 'react-native'
 import { Stack } from 'expo-router'

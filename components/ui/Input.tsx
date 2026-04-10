@@ -1,40 +1,36 @@
-import { View, Text, TextInput, StyleSheet, type TextInputProps } from 'react-native'
-import { COLORS, RADIUS, SPACING } from '@/constants'
+import * as React from 'react'
+import { View, Text, TextInput, type TextInputProps } from 'react-native'
+import { cn } from '@/lib/utils'
 
-interface Props extends TextInputProps {
+interface InputProps extends TextInputProps {
   label?: string
   hint?: string
   error?: string
 }
 
-export function Input({ label, hint, error, style, ...props }: Props) {
+export function Input({ label, hint, error, className, style, ...props }: InputProps) {
   return (
-    <View style={styles.wrapper}>
-      {label && <Text style={styles.label}>{label}</Text>}
+    <View className="gap-1">
+      {label && (
+        <Text className="text-sm font-medium text-muted-foreground">{label}</Text>
+      )}
       <TextInput
-        style={[styles.input, error && styles.inputError, style]}
-        placeholderTextColor={COLORS.labelTertiary}
+        className={cn(
+          'h-12 rounded-xl border border-input bg-background px-4 text-base text-foreground',
+          'placeholder:text-muted-foreground',
+          error && 'border-destructive',
+          className as string
+        )}
+        style={style}
+        placeholderTextColor="#8E8E93"
         {...props}
       />
-      {error && <Text style={styles.error}>{error}</Text>}
-      {hint && !error && <Text style={styles.hint}>{hint}</Text>}
+      {error && (
+        <Text className="text-xs text-destructive">{error}</Text>
+      )}
+      {hint && !error && (
+        <Text className="text-xs text-muted-foreground">{hint}</Text>
+      )}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  wrapper:    { gap: SPACING.xs },
-  label:      { fontSize: 13, fontWeight: '500', color: COLORS.labelSecondary },
-  input: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    fontSize: 16,
-    color: COLORS.label,
-    borderWidth: 1,
-    borderColor: COLORS.separatorThin,
-  },
-  inputError: { borderColor: COLORS.primary },
-  error:      { fontSize: 12, color: COLORS.primary },
-  hint:       { fontSize: 12, color: COLORS.labelTertiary },
-})
