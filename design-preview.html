@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>麻了德了 · Design Preview</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        sys: {
+          bg:        '#F2F2F7',
+          bg2:       '#FFFFFF',
+          label:     '#1C1C1E',
+          label2:    'rgba(60,60,67,0.60)',
+          label3:    'rgba(60,60,67,0.30)',
+          label4:    'rgba(60,60,67,0.18)',
+          sep:       'rgba(60,60,67,0.10)',
+          sepStrong: 'rgba(60,60,67,0.22)',
+          blue:      '#007AFF',
+          green:     '#34C759',
+          red:       '#FF3B30',
+          orange:    '#FF9500',
+          fill:      'rgba(120,120,128,0.12)',
+          fill2:     'rgba(120,120,128,0.08)',
+        }
+      },
+      fontFamily: {
+        sys: ['-apple-system','BlinkMacSystemFont','"SF Pro Display"','"SF Pro Text"','"Helvetica Neue"','Arial','sans-serif'],
+      },
+      borderRadius: {
+        '2xs': '6px', xs: '8px', sm: '10px', md: '12px', lg: '14px', xl: '16px', '2xl': '20px', '3xl': '24px', '4xl': '28px',
+      },
+      boxShadow: {
+        card:    '0 0.5px 0 rgba(0,0,0,0.08), 0 2px 10px rgba(0,0,0,0.05)',
+        cardHover:'0 0.5px 0 rgba(0,0,0,0.1), 0 4px 20px rgba(0,0,0,0.08)',
+        sheet:   '0 -2px 32px rgba(0,0,0,0.08)',
+        modal:   '0 4px 40px rgba(0,0,0,0.14)',
+        btn:     '0 1px 4px rgba(0,0,0,0.12)',
+        input:   '0 1px 3px rgba(0,0,0,0.04)',
+      },
+      keyframes: {
+        fadeIn:  { from: { opacity: 0 }, to: { opacity: 1 } },
+        slideUp: { from: { opacity: 0, transform: 'translateY(32px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
+        popIn:   { from: { opacity: 0, transform: 'scale(0.95) translateY(6px)' }, to: { opacity: 1, transform: 'scale(1) translateY(0)' } },
+        shimmer: { from: { backgroundPosition: '-200% 0' }, to: { backgroundPosition: '200% 0' } },
+      },
+      animation: {
+        fadeIn:  'fadeIn 0.22s ease both',
+        slideUp: 'slideUp 0.38s cubic-bezier(0.22,1,0.36,1) both',
+        popIn:   'popIn 0.32s cubic-bezier(0.22,1,0.36,1) both',
+        shimmer: 'shimmer 1.6s linear infinite',
+      },
+    }
+  }
+}
+</script>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #E5E5EA;
+  display: flex; align-items: center; justify-content: center; min-height: 100vh;
+}
+/* Phone shell */
+.phone { position: relative; width: 390px; height: 844px; background: #F2F2F7; border-radius: 52px; overflow: hidden; box-shadow: 0 0 0 1.5px #C7C7CC, 0 30px 80px rgba(0,0,0,0.25), 0 0 0 8px #1C1C1E; flex-shrink: 0; }
+/* Scrolling */
+.scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+.scroll::-webkit-scrollbar { display: none; }
+.no-scroll { overflow: hidden; }
+/* Glass */
+.glass { background: rgba(242,242,247,0.88); backdrop-filter: saturate(200%) blur(28px); -webkit-backdrop-filter: saturate(200%) blur(28px); }
+.glass-white { background: rgba(255,255,255,0.82); backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px); }
+/* Hairline */
+.hairline-b { border-bottom: 0.5px solid rgba(60,60,67,0.20); }
+.hairline-t { border-top: 0.5px solid rgba(60,60,67,0.20); }
+/* Press feedback */
+.press { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.12s ease, transform 0.12s ease; }
+.press:active { opacity: 0.62; transform: scale(0.97); }
+/* Status bar notch */
+.notch { position: relative; height: 50px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+.notch-pill { width: 120px; height: 34px; background: #1C1C1E; border-radius: 0 0 24px 24px; }
+/* Home indicator */
+.home-indicator { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 130px; height: 5px; background: rgba(0,0,0,0.2); border-radius: 3px; }
+/* Selection ring */
+.ring { outline: 2px solid #1C1C1E; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+
+// ─── Config ─────────────────────────────────────────────────────────────────
+const GAME = {
+  mahjong: { emoji:'🀄', label:'麻将',    color:'#FF3B30', bg:'rgba(255,59,48,0.08)',   desc:'2–4 人' },
+  texas:   { emoji:'♠️', label:'德州扑克', color:'#5856D6', bg:'rgba(88,86,214,0.08)',  desc:'2–9 人' },
+};
+
+const CITIES = ['Sydney','Melbourne','Brisbane','Perth'];
+
+const LOBBIES = [
+  {
+    id:'L1', game:'mahjong', title:'Chatswood 血战到底', city:'Sydney', district:'Chatswood',
+    max:4, confirmed:2, app:1, spots:1, status:'open', time:'今天 19:00',
+    notes:'在我家打，有空调有零食，新手欢迎', skill:'新手友好',
+    host:{ name:'阿明', emoji:'🀄' },
+    members:[{ name:'小李', emoji:'🎲' },{ name:'阿强', emoji:'🃏' }],
+  },
+  {
+    id:'L2', game:'texas', title:'Box Hill 德州 8 人局', city:'Melbourne', district:'Box Hill',
+    max:8, confirmed:3, app:2, spots:3, status:'open', time:'明天 14:00',
+    notes:null, skill:'中级以上',
+    host:{ name:'小王', emoji:'♠️' },
+    members:[{ name:'赌神', emoji:'🔥' }],
+  },
+  {
+    id:'L3', game:'mahjong', title:'CBD 高手四缺一', city:'Sydney', district:'CBD',
+    max:4, confirmed:1, app:3, spots:0, status:'locked', time:'今天 21:00',
+    notes:'高手才能进，请勿打扰', skill:'高手',
+    host:{ name:'赌神', emoji:'🔥' },
+    members:[],
+  },
+  {
+    id:'L4', game:'texas', title:'Parramatta 周末德州', city:'Sydney', district:'Parramatta',
+    max:6, confirmed:2, app:1, spots:3, status:'open', time:'周六 15:00',
+    notes:'买入 $20，零食自备', skill:'新手友好',
+    host:{ name:'阿强', emoji:'🎲' },
+    members:[{ name:'阿明', emoji:'🀄' }],
+  },
+];
+
+const MOCK_MESSAGES = [
+  { id:1, mine:false, name:'小明', emoji:'🀄', text:'大家好，今晚几点到？', time:'18:42' },
+  { id:2, mine:true,  name:'我',   emoji:'😊', text:'我 7 点能到，稍微晚一点', time:'18:43' },
+  { id:3, mine:false, name:'小明', emoji:'🀄', text:'没事，我们先热热身 🀄', time:'18:44' },
+  { id:4, mine:false, name:'阿强', emoji:'🎲', text:'好的我带零食过去！', time:'18:45' },
+  { id:5, mine:true,  name:'我',   emoji:'😊', text:'太好了，期待 🎉', time:'18:46' },
+];
+
+// ─── Atoms ──────────────────────────────────────────────────────────────────
+function EmojiAvatar({ emoji, size=40, className='' }) {
+  return (
+    <div
+      className={`flex items-center justify-center rounded-full flex-shrink-0 select-none ${className}`}
+      style={{
+        width: size, height: size, fontSize: size * 0.46,
+        background: 'linear-gradient(145deg,#FFFFFF 0%,#E8E8ED 100%)',
+        boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.9), 0 1px 3px rgba(0,0,0,0.10)',
+      }}
+    >
+      {emoji}
+    </div>
+  );
+}
+
+function Chip({ label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="press inline-flex items-center px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap select-none transition-all duration-200"
+      style={{
+        background: active ? '#1C1C1E' : 'rgba(255,255,255,0.85)',
+        color: active ? '#FFFFFF' : 'rgba(60,60,67,0.65)',
+        boxShadow: active
+          ? '0 1px 6px rgba(0,0,0,0.18)'
+          : '0 0.5px 0 rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04)',
+        border: active ? 'none' : '0.5px solid rgba(60,60,67,0.12)',
+      }}
+    >{label}</button>
+  );
+}
+
+function StatusBadge({ lobby }) {
+  if (lobby.status === 'locked')
+    return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ color:'rgba(60,60,67,0.40)', background:'rgba(120,120,128,0.10)' }}>🔒 已锁</span>;
+  if (lobby.spots === 0)
+    return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ color:'rgba(60,60,67,0.40)', background:'rgba(120,120,128,0.10)' }}>已满</span>;
+  return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ color:'#34C759', background:'rgba(52,199,89,0.10)' }}>差 {lobby.spots} 人</span>;
+}
+
+function DotRow({ max, confirmed, app }) {
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      {Array.from({ length: max }).map((_, i) => {
+        const isConf = i < confirmed;
+        const isApp  = !isConf && i < confirmed + app;
+        return (
+          <div key={i} className="rounded-full transition-all duration-300"
+            style={{ width:8, height:8, background: isConf ? '#8E8E93' : isApp ? '#1C1C1E' : 'rgba(60,60,67,0.12)' }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function Separator({ mx='mx-5' }) {
+  return <div className={`${mx} flex-shrink-0`} style={{ height:'0.5px', background:'rgba(60,60,67,0.12)' }} />;
+}
+
+function NavBar({ title, left, right, subtitle }) {
+  return (
+    <div className="glass-white hairline-b px-5 flex flex-col justify-end pb-3 flex-shrink-0"
+      style={{ paddingTop: 54, minHeight: 96 }}>
+      <div className="flex items-center">
+        <div className="w-24 flex items-center">{left}</div>
+        <div className="flex-1 flex flex-col items-center">
+          <span className="text-[17px] font-semibold text-[#1C1C1E] tracking-[-0.2px]">{title}</span>
+          {subtitle && <span className="text-[11px] text-[rgba(60,60,67,0.45)] mt-0.5">{subtitle}</span>}
+        </div>
+        <div className="w-24 flex items-center justify-end">{right}</div>
+      </div>
+    </div>
+  );
+}
+
+function BackButton({ onPress }) {
+  return (
+    <button onClick={onPress} className="press flex items-center gap-0.5 text-[#007AFF] text-[17px] font-normal">
+      <svg width="10" height="17" viewBox="0 0 10 17" fill="none">
+        <path d="M8.5 1.5L1.5 8.5L8.5 15.5" stroke="#007AFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+      <span className="ml-1">返回</span>
+    </button>
+  );
+}
+
+// ─── Lobby Card ──────────────────────────────────────────────────────────────
+function LobbyCard({ lobby, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="press w-full text-left rounded-2xl p-4 flex flex-col gap-3 transition-shadow duration-200"
+      style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 2px 12px rgba(0,0,0,0.05)' }}
+    >
+      {/* Row 1 */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-2 min-w-0">
+          <span className="inline-flex items-center gap-1.5 self-start text-[11px] font-semibold px-2.5 py-1 rounded-full"
+            style={{ color: GAME[lobby.game].color, background: GAME[lobby.game].bg }}>
+            {GAME[lobby.game].emoji}&thinsp;{GAME[lobby.game].label}
+          </span>
+          <h3 className="text-[15px] font-semibold text-[#1C1C1E] leading-snug tracking-[-0.2px]">{lobby.title}</h3>
+        </div>
+        <StatusBadge lobby={lobby} />
+      </div>
+
+      {/* Row 2: meta */}
+      <div className="flex items-center gap-0 text-[12px] text-[rgba(60,60,67,0.45)]">
+        <span>📍 {lobby.district}</span>
+        <span className="mx-2 opacity-40">·</span>
+        <span>🕐 {lobby.time}</span>
+        <span className="mx-2 opacity-40">·</span>
+        <span>{lobby.skill}</span>
+      </div>
+
+      {/* Row 3: progress + host */}
+      <div className="flex items-center justify-between">
+        <DotRow max={lobby.max} confirmed={lobby.confirmed} app={lobby.app} />
+        <div className="flex items-center gap-1.5">
+          <EmojiAvatar emoji={lobby.host.emoji} size={22} />
+          <span className="text-[12px] text-[rgba(60,60,67,0.45)]">{lobby.host.name}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// ─── Lobby Detail ────────────────────────────────────────────────────────────
+function LobbyDetail({ lobby, onBack, onChat }) {
+  const [joined, setJoined] = useState(false);
+  const g = GAME[lobby.game];
+
+  return (
+    <div className="flex flex-col h-full" style={{ animation:'popIn 0.32s cubic-bezier(0.22,1,0.36,1) both' }}>
+      <NavBar
+        title="局详情"
+        left={<BackButton onPress={onBack} />}
+        right={
+          <button className="press text-[#FF3B30] text-[15px] font-medium">结束局</button>
+        }
+      />
+
+      <div className="scroll flex-1 pb-36">
+        <div className="p-5 flex flex-col gap-4">
+
+          {/* Hero card */}
+          <div className="rounded-2xl p-5 flex flex-col gap-4" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+            <div className="flex items-start gap-4">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0" style={{ background: g.bg }}>
+                {g.emoji}
+              </div>
+              <div className="flex-1 min-w-0 pt-1">
+                <h1 className="text-[20px] font-bold text-[#1C1C1E] tracking-[-0.4px] leading-tight">{lobby.title}</h1>
+                <p className="text-[13px] text-[rgba(60,60,67,0.45)] mt-1">{lobby.skill}</p>
+              </div>
+            </div>
+
+            <Separator mx="" />
+
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { label:'地点', value: `${lobby.district} · ${lobby.city}` },
+                { label:'时间', value: lobby.time },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex flex-col gap-1">
+                  <span className="text-[10px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.35)]">{label}</span>
+                  <span className="text-[14px] font-medium text-[#1C1C1E]">{value}</span>
+                </div>
+              ))}
+            </div>
+
+            {lobby.notes && (
+              <>
+                <Separator mx="" />
+                <p className="text-[14px] text-[rgba(60,60,67,0.60)] leading-relaxed">{lobby.notes}</p>
+              </>
+            )}
+          </div>
+
+          {/* Progress card */}
+          <div className="rounded-2xl p-5 flex flex-col gap-4" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] font-semibold text-[#1C1C1E]">人数</span>
+              <span className="text-[15px] font-bold" style={{ color: lobby.spots === 0 ? 'rgba(60,60,67,0.30)' : '#34C759' }}>
+                {lobby.spots === 0 ? '人数已满' : `还差 ${lobby.spots} 人`}
+              </span>
+            </div>
+            <DotRow max={lobby.max} confirmed={lobby.confirmed} app={lobby.app} />
+            <div className="flex items-center gap-5 text-[12px] text-[rgba(60,60,67,0.45)]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-[#8E8E93]" />
+                线下 {lobby.confirmed} 人
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-[#1C1C1E]" />
+                App {lobby.app} 人
+              </div>
+            </div>
+          </div>
+
+          {/* Members */}
+          {lobby.members.length > 0 && (
+            <div className="rounded-2xl overflow-hidden" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+              <div className="px-5 pt-4 pb-3">
+                <span className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.35)]">App 成员</span>
+              </div>
+              {lobby.members.map((m, i) => (
+                <div key={i}>
+                  <Separator />
+                  <div className="flex items-center gap-3 px-5 py-3.5">
+                    <EmojiAvatar emoji={m.emoji} size={36} />
+                    <span className="flex-1 text-[15px] font-medium text-[#1C1C1E]">{m.name}</span>
+                    {m.name === lobby.host.name && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full text-[rgba(60,60,67,0.45)]" style={{ background:'rgba(120,120,128,0.10)' }}>发起人</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Host row */}
+          <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+            <EmojiAvatar emoji={lobby.host.emoji} size={44} />
+            <div className="flex-1">
+              <p className="text-[15px] font-semibold text-[#1C1C1E]">{lobby.host.name}</p>
+              <p className="text-[12px] text-[rgba(60,60,67,0.40)]">发起人</p>
+            </div>
+            <svg width="7" height="12" viewBox="0 0 7 12" fill="none">
+              <path d="M1 1L6 6L1 11" stroke="rgba(60,60,67,0.25)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+
+          {/* Lock button (host action) */}
+          <button className="press w-full py-3.5 rounded-2xl text-[15px] font-medium text-[rgba(60,60,67,0.60)] hairline-b"
+            style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08)' }}>
+            🔒 锁局
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom bar */}
+      <div className="absolute bottom-0 left-0 right-0 glass-white hairline-t px-5 pb-8 pt-4 flex flex-col gap-3">
+        {joined ? (
+          <button onClick={onChat}
+            className="press w-full h-12 rounded-2xl text-[15px] font-semibold text-white flex items-center justify-center gap-2"
+            style={{ background:'#1C1C1E', boxShadow:'0 2px 12px rgba(0,0,0,0.18)' }}>
+            进入群聊
+            <span className="text-base">💬</span>
+          </button>
+        ) : lobby.spots > 0 && lobby.status !== 'locked' ? (
+          <button onClick={() => setJoined(true)}
+            className="press w-full h-12 rounded-2xl text-[15px] font-semibold text-white"
+            style={{ background:'#1C1C1E', boxShadow:'0 2px 12px rgba(0,0,0,0.18)' }}>
+            加入这个局
+          </button>
+        ) : (
+          <p className="text-center text-[15px] text-[rgba(60,60,67,0.35)] py-2">
+            {lobby.status === 'locked' ? '🔒 发起人已锁局' : '人数已满'}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Chat ────────────────────────────────────────────────────────────────────
+function ChatScreen({ lobby, onBack }) {
+  const [msgs, setMsgs] = useState(MOCK_MESSAGES);
+  const [text, setText] = useState('');
+  const endRef = useRef(null);
+
+  const send = () => {
+    const t = text.trim();
+    if (!t) return;
+    setMsgs(p => [...p, {
+      id: Date.now(), mine: true, name:'我', emoji:'😊', text: t,
+      time: new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' }),
+    }]);
+    setText('');
+  };
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior:'smooth' }); }, [msgs]);
+
+  return (
+    <div className="flex flex-col h-full" style={{ animation:'popIn 0.32s cubic-bezier(0.22,1,0.36,1) both' }}>
+      <NavBar title="群聊" subtitle={lobby.title} left={<BackButton onPress={onBack} />} />
+
+      <div className="scroll flex-1 px-4 py-4 flex flex-col gap-2.5">
+        {msgs.map((m, i) => {
+          const showMeta = !m.mine && (i === 0 || msgs[i-1].mine || msgs[i-1].name !== m.name);
+          return (
+            <div key={m.id} className={`flex items-end gap-2.5 ${m.mine ? 'flex-row-reverse' : ''}`}
+              style={{ animation:'fadeIn 0.18s ease both' }}>
+              {!m.mine && (
+                showMeta
+                  ? <EmojiAvatar emoji={m.emoji} size={32} />
+                  : <div style={{ width:32 }} />
+              )}
+              <div className={`flex flex-col gap-1 max-w-[72%] ${m.mine ? 'items-end' : 'items-start'}`}>
+                {showMeta && !m.mine && (
+                  <span className="text-[11px] text-[rgba(60,60,67,0.40)] px-1 ml-0.5">{m.name}</span>
+                )}
+                <div
+                  className={`px-4 py-2.5 text-[15px] leading-snug ${
+                    m.mine
+                      ? 'text-white rounded-2xl rounded-br-md'
+                      : 'text-[#1C1C1E] rounded-2xl rounded-bl-md'
+                  }`}
+                  style={{
+                    background: m.mine ? '#1C1C1E' : '#FFFFFF',
+                    boxShadow: m.mine ? '0 1px 6px rgba(0,0,0,0.14)' : '0 1px 4px rgba(0,0,0,0.06)',
+                  }}
+                >
+                  {m.text}
+                </div>
+                <span className="text-[10px] text-[rgba(60,60,67,0.30)] px-1">{m.time}</span>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+
+      {/* Input bar */}
+      <div className="glass-white hairline-t px-4 pb-8 pt-3 flex items-center gap-2.5">
+        <button className="press w-9 h-9 rounded-full flex items-center justify-center text-lg flex-shrink-0"
+          style={{ background:'rgba(120,120,128,0.10)' }}>
+          🖼
+        </button>
+        <input
+          type="text" value={text}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && send()}
+          placeholder="发消息…"
+          className="flex-1 h-9 px-4 text-[15px] rounded-full outline-none"
+          style={{
+            background:'rgba(120,120,128,0.10)',
+            color:'#1C1C1E',
+            border:'0.5px solid rgba(60,60,67,0.12)',
+          }}
+        />
+        <button
+          onClick={send}
+          className="press w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-200"
+          style={{ background: text.trim() ? '#1C1C1E' : 'rgba(120,120,128,0.12)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 12V2M7 2L2 7M7 2L12 7"
+              stroke={text.trim() ? '#FFFFFF' : 'rgba(60,60,67,0.30)'}
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Create Lobby Sheet ───────────────────────────────────────────────────────
+function CreateSheet({ onClose }) {
+  const [game, setGame] = useState('mahjong');
+  const [title, setTitle] = useState('');
+  const [max, setMax] = useState(4);
+  const [confirmed, setConfirmed] = useState(1);
+  const spots = max - confirmed;
+
+  return (
+    <div className="absolute inset-0 z-50 flex flex-col justify-end">
+      <div className="absolute inset-0 bg-black/40" style={{ backdropFilter:'blur(4px)', WebkitBackdropFilter:'blur(4px)' }}
+        onClick={onClose} />
+      <div className="relative rounded-t-[28px] flex flex-col" style={{ background:'#F2F2F7', maxHeight:'92%', animation:'slideUp 0.38s cubic-bezier(0.22,1,0.36,1) both' }}>
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-0.5">
+          <div className="w-10 h-1 rounded-full" style={{ background:'rgba(60,60,67,0.22)' }} />
+        </div>
+        {/* Header */}
+        <div className="flex items-center px-5 py-3.5">
+          <button onClick={onClose} className="press text-[#007AFF] text-[17px] font-normal w-16">取消</button>
+          <span className="flex-1 text-center text-[17px] font-semibold text-[#1C1C1E] tracking-[-0.2px]">发起局</span>
+          <button
+            onClick={onClose}
+            className="press w-16 text-right text-[17px] font-semibold"
+            style={{ color: title.trim() ? '#1C1C1E' : 'rgba(60,60,67,0.28)' }}
+          >发起</button>
+        </div>
+        <Separator />
+
+        <div className="scroll flex-1 px-5 py-5 flex flex-col gap-5 pb-10">
+          {/* Game Type */}
+          <div className="flex flex-col gap-2.5">
+            <label className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.40)]">游戏类型</label>
+            <div className="flex gap-3">
+              {Object.entries(GAME).map(([k, g]) => (
+                <button
+                  key={k} onClick={() => setGame(k)}
+                  className="press flex-1 flex flex-col items-center gap-2.5 py-4 rounded-2xl transition-all duration-200"
+                  style={{
+                    background:'#FFFFFF',
+                    boxShadow: game === k
+                      ? `0 0 0 2px ${g.color}, 0 4px 16px rgba(0,0,0,0.08)`
+                      : '0 0.5px 0 rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04)',
+                  }}
+                >
+                  <span className="text-3xl">{g.emoji}</span>
+                  <span className="text-[13px] font-semibold" style={{ color: game === k ? g.color : 'rgba(60,60,67,0.50)' }}>{g.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Title */}
+          <div className="flex flex-col gap-2.5">
+            <label className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.40)]">局名称</label>
+            <input
+              type="text" value={title}
+              onChange={e => setTitle(e.target.value)}
+              placeholder={`例：Sydney ${GAME[game].label}局，新手友好`}
+              className="w-full h-11 px-4 rounded-xl text-[15px] outline-none"
+              style={{
+                background:'#FFFFFF', color:'#1C1C1E',
+                boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
+                border:'0.5px solid rgba(60,60,67,0.10)',
+              }}
+            />
+          </div>
+
+          {/* Time */}
+          <div className="flex flex-col gap-2.5">
+            <label className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.40)]">约定时间</label>
+            <input
+              type="datetime-local"
+              className="w-full h-11 px-4 rounded-xl text-[15px] outline-none"
+              style={{
+                background:'#FFFFFF', color:'#1C1C1E',
+                boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
+                border:'0.5px solid rgba(60,60,67,0.10)',
+              }}
+            />
+          </div>
+
+          {/* People */}
+          <div className="flex flex-col gap-2.5">
+            <label className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.40)]">人数设置</label>
+            <div className="rounded-2xl overflow-hidden" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 2px 10px rgba(0,0,0,0.04)' }}>
+              {[
+                { label:'总人数', value:max, onDec:() => setMax(m=>Math.max(2,m-1)), onInc:() => setMax(m=>Math.min(9,m+1)) },
+                { label:'线下已有', value:confirmed, onDec:() => setConfirmed(c=>Math.max(1,c-1)), onInc:() => setConfirmed(c=>Math.min(max-1,c+1)) },
+              ].map((row, i) => (
+                <div key={i}>
+                  {i > 0 && <Separator />}
+                  <div className="flex items-center justify-between px-5 py-4">
+                    <span className="text-[15px] text-[#1C1C1E]">{row.label}</span>
+                    <div className="flex items-center gap-3">
+                      <button onClick={row.onDec}
+                        className="press w-7 h-7 rounded-full flex items-center justify-center text-[20px] text-[rgba(60,60,67,0.55)]"
+                        style={{ background:'rgba(120,120,128,0.12)' }}>−</button>
+                      <span className="text-[17px] font-semibold text-[#1C1C1E] w-5 text-center">{row.value}</span>
+                      <button onClick={row.onInc}
+                        className="press w-7 h-7 rounded-full flex items-center justify-center text-[20px] text-[rgba(60,60,67,0.55)]"
+                        style={{ background:'rgba(120,120,128,0.12)' }}>+</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <Separator />
+              <div className="px-5 py-3">
+                <span className="text-[12px] text-[rgba(60,60,67,0.40)]">
+                  App 招募 <span className="font-semibold text-[#1C1C1E]">{spots}</span> 人
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div className="flex flex-col gap-2.5">
+            <label className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.40)]">备注（可选）</label>
+            <textarea
+              placeholder="地点提示、携带物品、其他说明…"
+              rows={3}
+              className="w-full px-4 py-3 rounded-xl text-[15px] outline-none resize-none"
+              style={{
+                background:'#FFFFFF', color:'#1C1C1E',
+                boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
+                border:'0.5px solid rgba(60,60,67,0.10)',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Login Screen ─────────────────────────────────────────────────────────────
+function LoginScreen({ onLogin }) {
+  const [email, setEmail] = useState('');
+  return (
+    <div className="h-full flex flex-col px-7 justify-center gap-10" style={{ animation:'fadeIn 0.3s ease both' }}>
+      {/* Logo */}
+      <div className="flex flex-col items-center gap-4">
+        <div
+          className="w-[88px] h-[88px] rounded-[24px] flex items-center justify-center text-[44px] select-none"
+          style={{
+            background: 'linear-gradient(150deg,#FFFFFF 0%,#E8E8ED 100%)',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.07), inset 0 1px 1px rgba(255,255,255,1)',
+          }}
+        >🀄</div>
+        <div className="flex flex-col items-center gap-1">
+          <h1 className="text-[36px] font-bold tracking-[-1px] text-[#1C1C1E]">麻了德了</h1>
+          <p className="text-[16px] text-[rgba(60,60,67,0.45)]">澳洲华人游戏社交圈</p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <input
+            type="email" value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="your@email.com"
+            className="w-full h-12 px-4 rounded-xl text-[16px] outline-none"
+            style={{
+              background:'#FFFFFF', color:'#1C1C1E',
+              boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.05)',
+              border:'0.5px solid rgba(60,60,67,0.12)',
+            }}
+          />
+        </div>
+        <button
+          onClick={onLogin}
+          className="press w-full h-12 rounded-xl text-[16px] font-semibold text-white"
+          style={{ background:'#1C1C1E', boxShadow:'0 2px 12px rgba(0,0,0,0.18)' }}
+        >继续</button>
+        <p className="text-center text-[12px] text-[rgba(60,60,67,0.38)] leading-relaxed px-4">
+          我们会向你的邮箱发送一次性验证码，无需密码
+        </p>
+      </div>
+
+      {/* Dev bypass */}
+      <button
+        onClick={onLogin}
+        className="press mx-4 py-3 rounded-xl text-[13px] text-[rgba(60,60,67,0.38)]"
+        style={{ border:'0.5px dashed rgba(60,60,67,0.20)' }}
+      >🛠 开发测试（跳过登录）</button>
+    </div>
+  );
+}
+
+// ─── Profile Tab ──────────────────────────────────────────────────────────────
+function ProfileTab({ onLogout }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="flex flex-col" style={{ animation:'fadeIn 0.2s ease both' }}>
+      <div className="glass-white hairline-b px-5 flex items-end justify-between pb-4"
+        style={{ paddingTop:56, minHeight:96 }}>
+        <h1 className="text-[28px] font-bold tracking-[-0.6px] text-[#1C1C1E]">我的</h1>
+        <button onClick={() => setEditing(e => !e)} className="press text-[#007AFF] text-[15px] font-medium pb-1">
+          {editing ? '取消' : '编辑'}
+        </button>
+      </div>
+
+      <div className="p-5 flex flex-col gap-4 pb-32">
+        {/* Profile card */}
+        <div className="rounded-2xl p-4 flex items-center gap-4" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+          <EmojiAvatar emoji="😊" size={56} />
+          <div className="flex-1">
+            <p className="text-[18px] font-bold text-[#1C1C1E] tracking-[-0.3px]">我的昵称</p>
+            <p className="text-[13px] text-[rgba(60,60,67,0.45)] mt-0.5">CBD · Sydney</p>
+            <p className="text-[12px] text-[rgba(60,60,67,0.32)] mt-0.5">user@email.com</p>
+          </div>
+          {editing && (
+            <svg width="7" height="12" viewBox="0 0 7 12" fill="none">
+              <path d="M1 1L6 6L1 11" stroke="rgba(60,60,67,0.25)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          )}
+        </div>
+
+        {/* Skills */}
+        <div className="rounded-2xl overflow-hidden" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+          <div className="px-5 pt-4 pb-2.5">
+            <span className="text-[11px] uppercase tracking-widest font-semibold text-[rgba(60,60,67,0.35)]">游戏水平</span>
+          </div>
+          {[
+            { game:'🀄 麻将',    level:'新手', color:'#34C759', bg:'rgba(52,199,89,0.10)' },
+            { game:'♠️ 德州扑克', level:'中级', color:'#FF9500', bg:'rgba(255,149,0,0.10)' },
+          ].map(({ game, level, color, bg }, i) => (
+            <div key={i}>
+              <Separator />
+              <div className="flex items-center justify-between px-5 py-4">
+                <span className="text-[15px] text-[#1C1C1E]">{game}</span>
+                {editing ? (
+                  <div className="flex items-center gap-1">
+                    {['新手','中级','高手'].map(l => (
+                      <button key={l}
+                        className="press text-[12px] font-semibold px-2.5 py-1 rounded-full transition-all duration-200"
+                        style={{ color: l === level ? color : 'rgba(60,60,67,0.38)', background: l === level ? bg : 'transparent' }}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ color, background: bg }}>{level}</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Settings */}
+        <div className="rounded-2xl overflow-hidden" style={{ background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05)' }}>
+          {[
+            { icon:'🔔', label:'通知设置' },
+            { icon:'🌍', label:'语言' },
+            { icon:'❓', label:'帮助与反馈' },
+          ].map((item, i) => (
+            <div key={i}>
+              {i > 0 && <Separator />}
+              <button className="press w-full flex items-center gap-3 px-5 py-4">
+                <span className="text-lg">{item.icon}</span>
+                <span className="flex-1 text-[15px] text-[#1C1C1E] text-left">{item.label}</span>
+                <svg width="7" height="12" viewBox="0 0 7 12" fill="none">
+                  <path d="M1 1L6 6L1 11" stroke="rgba(60,60,67,0.25)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Sign out */}
+        <button
+          onClick={onLogout}
+          className="press w-full h-12 rounded-2xl text-[15px] font-medium"
+          style={{ color:'#FF3B30', background:'#FFFFFF', boxShadow:'0 0.5px 0 rgba(0,0,0,0.08)', border:'0.5px solid rgba(255,59,48,0.15)' }}
+        >退出登录</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Root App ─────────────────────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState('login');   // login | main
+  const [tab, setTab]       = useState('discover');
+  const [city, setCity]     = useState('Sydney');
+  const [gameFilter, setGameFilter] = useState('all');
+  const [lobby, setLobby]   = useState(null);      // null | <lobby>
+  const [inChat, setInChat] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+
+  const filtered = LOBBIES.filter(l =>
+    (city === 'all' || l.city === city) &&
+    (gameFilter === 'all' || l.game === gameFilter)
+  );
+
+  // ── Render ──
+  const renderContent = () => {
+    if (screen === 'login')
+      return <LoginScreen onLogin={() => setScreen('main')} />;
+
+    if (lobby && inChat)
+      return <ChatScreen lobby={lobby} onBack={() => setInChat(false)} />;
+
+    if (lobby)
+      return <LobbyDetail lobby={lobby} onBack={() => setLobby(null)} onChat={() => setInChat(true)} />;
+
+    if (tab === 'profile')
+      return <ProfileTab onLogout={() => { setScreen('login'); setTab('discover'); }} />;
+
+    // ── Discover ──
+    return (
+      <div className="flex flex-col" style={{ animation:'fadeIn 0.2s ease both' }}>
+        {/* Header */}
+        <div className="glass-white hairline-b px-5 flex items-end justify-between pb-4"
+          style={{ paddingTop:56, minHeight:100 }}>
+          <div>
+            <h1 className="text-[28px] font-bold tracking-[-0.6px] text-[#1C1C1E]">麻了德了</h1>
+            <p className="text-[13px] text-[rgba(60,60,67,0.42)] mt-0.5">发现附近的局</p>
+          </div>
+          <div className="flex items-center gap-2.5 pb-1">
+            <button
+              onClick={() => setShowCreate(true)}
+              className="press flex items-center gap-1.5 px-4 h-9 rounded-full text-white text-[14px] font-semibold"
+              style={{ background:'#1C1C1E', boxShadow:'0 2px 10px rgba(0,0,0,0.18)' }}>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <path d="M5.5 1v9M1 5.5h9" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+              </svg>
+              发起局
+            </button>
+            <button onClick={() => setTab('profile')}>
+              <EmojiAvatar emoji="😊" size={36} />
+            </button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col gap-2.5 py-3">
+          <div className="flex gap-2 px-5 overflow-x-auto no-scroll pb-0.5">
+            <Chip label="全部城市" active={city === 'all'} onClick={() => setCity('all')} />
+            {CITIES.map(c => <Chip key={c} label={c} active={city === c} onClick={() => setCity(c)} />)}
+          </div>
+          <div className="flex gap-2 px-5">
+            <Chip label="全部" active={gameFilter === 'all'} onClick={() => setGameFilter('all')} />
+            {Object.entries(GAME).map(([k, g]) => (
+              <Chip key={k} label={`${g.emoji} ${g.label}`} active={gameFilter === k} onClick={() => setGameFilter(k)} />
+            ))}
+          </div>
+        </div>
+
+        {/* Lobby list */}
+        <div className="px-5 flex flex-col gap-3 pb-32">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 py-20">
+              <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl"
+                style={{ background:'#FFFFFF', boxShadow:'0 2px 8px rgba(0,0,0,0.06)' }}>🎲</div>
+              <p className="text-[15px] font-medium text-[rgba(60,60,67,0.45)]">这里还没有局</p>
+              <p className="text-[13px] text-[rgba(60,60,67,0.30)]">换个城市或游戏类型</p>
+            </div>
+          ) : (
+            filtered.map(l => <LobbyCard key={l.id} lobby={l} onClick={() => setLobby(l)} />)
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="phone">
+      {/* Notch */}
+      <div className="notch absolute top-0 left-0 right-0 z-50 pointer-events-none">
+        <div className="notch-pill" />
+      </div>
+
+      {/* Scroll area */}
+      <div className="absolute inset-0 scroll" style={{ paddingTop: screen === 'login' ? 0 : 0 }}>
+        {renderContent()}
+      </div>
+
+      {/* Bottom nav (only on main discover/profile) */}
+      {screen === 'main' && !lobby && (
+        <div className="absolute bottom-0 left-0 right-0 z-40 glass-white hairline-t pb-8 pt-2">
+          <div className="flex">
+            {[
+              {
+                id:'discover', label:'发现',
+                icon: (a) => (
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke={a ? '#1C1C1E' : 'rgba(60,60,67,0.30)'} strokeWidth={a?2:1.5}/>
+                    <circle cx="12" cy="12" r="3.5" fill={a ? '#1C1C1E' : 'rgba(60,60,67,0.30)'}/>
+                  </svg>
+                )
+              },
+              {
+                id:'profile', label:'我的',
+                icon: (a) => (
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke={a ? '#1C1C1E' : 'rgba(60,60,67,0.30)'} strokeWidth={a?2:1.5} strokeLinecap="round"/>
+                    <circle cx="12" cy="7" r="4" stroke={a ? '#1C1C1E' : 'rgba(60,60,67,0.30)'} strokeWidth={a?2:1.5}/>
+                  </svg>
+                )
+              },
+            ].map(({ id, label, icon }) => (
+              <button key={id} onClick={() => setTab(id)}
+                className="press flex-1 flex flex-col items-center gap-1 pt-2">
+                {icon(tab === id)}
+                <span className="text-[10px] font-medium" style={{ color: tab === id ? '#1C1C1E' : 'rgba(60,60,67,0.30)' }}>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Create sheet */}
+      {showCreate && <CreateSheet onClose={() => setShowCreate(false)} />}
+
+      {/* Home indicator */}
+      <div className="home-indicator absolute pointer-events-none z-50" />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
